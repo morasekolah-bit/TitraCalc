@@ -108,27 +108,29 @@ with tab_std:
         help="Contoh: KMnO₄ suasana asam = 5; Na₂S₂O₃ = 1; EDTA = 1; AgNO₃ = 1. Sesuaikan dengan reaksi."
     )
     nama_titran = st.text_input("Nama titran", value=info["titran"], key="std_nama_titran")
+    st.markdown("**Tabel standardisasi titran**")
+    header = st.columns([1.1, 1.5, 1.5, 1.5])
+    for col, label in zip(header, ["Pengulangan", "Bobot standar (mg)", "Volume titrasi (mL)", "Normalitas (N)"]):
+        col.markdown(f"**{label}**")
     pasangan_std = []
-    cols = st.columns(n_ulangan_std)
     for i in range(n_ulangan_std):
-        with cols[i]:
-            st.markdown(f"**Ulangan {i+1}**")
-            massa = st.number_input(f"Bobot standar {i+1} (mg)", min_value=0.0001, value=100.0, step=1.0, key=f"std_massa_{i+1}")
-            volume = st.number_input(f"Volume titrasi {i+1} (mL)", min_value=0.0001, value=20.0, step=0.1, key=f"std_volume_{i+1}")
-            pasangan_std.append((massa, volume))
+        row = st.columns([1.1, 1.5, 1.5, 1.5])
+        row[0].write(f"Pengulangan {i+1}")
+        massa = row[1].number_input(f"Bobot standar {i+1} (mg)", min_value=0.0001, value=100.0, step=1.0, key=f"std_massa_{i+1}", label_visibility="collapsed")
+        volume = row[2].number_input(f"Volume titrasi {i+1} (mL)", min_value=0.0001, value=20.0, step=0.1, key=f"std_volume_{i+1}", label_visibility="collapsed")
+        row[3].write("—")
+        pasangan_std.append((massa, volume))
 
     if st.button("Hitung standardisasi", type="primary"):
         hasil_ulangan = [hitung_normalitas(m, fp_standar, be_standar, v) for m, v in pasangan_std]
         rata, sd, rsd = hitung_statistik(hasil_ulangan)
-        baris = [{"Ulangan": i+1, "Bobot standar (mg)": pasangan_std[i][0],
-                  "Volume titrasi (mL)": pasangan_std[i][1], "Konsentrasi (N)": hasil_ulangan[i]}
+        baris = [{"Pengulangan": f"Pengulangan {i+1}", "Bobot standar (mg)": pasangan_std[i][0],
+                  "Volume titrasi (mL)": pasangan_std[i][1], "Normalitas (N)": hasil_ulangan[i]}
                  for i in range(n_ulangan_std)]
-        for row in baris:
-            row["SD (N)"] = None
-            row["%RSD"] = None
-        baris.append({"Ulangan": "Rata-rata", "Bobot standar (mg)": "-",
-                      "Volume titrasi (mL)": "-", "Konsentrasi (N)": rata,
-                      "SD (N)": sd, "%RSD": rsd})
+        baris.append({"Pengulangan": "Rata-rata normalitas", "Bobot standar (mg)": "-",
+                      "Volume titrasi (mL)": "-", "Normalitas (N)": rata})
+        baris.append({"Pengulangan": "SD / %RSD", "Bobot standar (mg)": "-",
+                      "Volume titrasi (mL)": "-", "Normalitas (N)": f"{fmt(sd, 6)} N / {fmt(rsd, 4)}%"})
         st.success("Standardisasi berhasil dihitung.")
         st.dataframe(pd.DataFrame(baris), use_container_width=True, hide_index=True)
         c1, c2, c3 = st.columns(3)
@@ -184,53 +186,60 @@ with tab_kadar:
     with c:
         be_analit = st.number_input("BE analit (mg/ekivalen)", min_value=0.0001, value=50.0, step=0.1, key="kadar_be")
     if bentuk == "% b/b":
-        jumlah_sampel = st.number_input("Bobot contoh/sampel (mg)", min_value=0.0001, value=1000.0, step=10.0, key="kadar_sampel_bb")
         label_contoh = "Bobot contoh (mg)"
+        satuan_contoh = "mg"
+        nilai_awal_contoh = 1000.0
+        langkah_contoh = 10.0
     else:
-        jumlah_sampel = st.number_input("Volume contoh/sampel (mL)", min_value=0.0001, value=10.0, step=0.1, key="kadar_sampel_bv")
         label_contoh = "Volume contoh (mL)"
+        satuan_contoh = "mL"
+        nilai_awal_contoh = 10.0
+        langkah_contoh = 0.1
 
+    st.markdown("**Tabel penetapan kadar analit**")
+    header = st.columns([1.15, 1.45, 1.45, 1.45])
+    for col, label in zip(header, ["Pengulangan", label_contoh, "Volume titrasi (mL)", f"Konsentrasi ({bentuk})"]):
+        col.markdown(f"**{label}**")
     pasangan_analit = []
-    cols = st.columns(n_ulangan_analit)
     for i in range(n_ulangan_analit):
-        with cols[i]:
-            pasangan_analit.append(st.number_input(
-                f"Volume titrasi ulangan {i+1} (mL)", min_value=0.0001, value=20.0,
-                step=0.1, key=f"kadar_volume_{i+1}"
-            ))
+        row = st.columns([1.15, 1.45, 1.45, 1.45])
+        row[0].write(f"Pengulangan {i+1}")
+        contoh = row[1].number_input(f"{label_contoh} ulangan {i+1}", min_value=0.0001, value=nilai_awal_contoh, step=langkah_contoh, key=f"kadar_contoh_{i+1}", label_visibility="collapsed")
+        volume = row[2].number_input(f"Volume titrasi ulangan {i+1} (mL)", min_value=0.0001, value=20.0, step=0.1, key=f"kadar_volume_{i+1}", label_visibility="collapsed")
+        row[3].write("—")
+        pasangan_analit.append((contoh, volume))
     nama_analisis = st.text_input("Nama/kode analisis", value=f"{metode} - {datetime.now().strftime('%d/%m/%Y')}", key="kadar_nama")
 
     if st.button("Hitung kadar analit", type="primary"):
         try:
-            hasil_kadar = [hitung_kadar(v, blanko, normalitas, be_analit, fp_analit, jumlah_sampel, bentuk)
-                           for v in pasangan_analit]
+            hasil_kadar = [hitung_kadar(v, blanko, normalitas, be_analit, fp_analit, contoh, bentuk)
+                           for contoh, v in pasangan_analit]
             rata, sd, rsd = hitung_statistik(hasil_kadar)
-            baris = [{"Ulangan": i+1, label_contoh: jumlah_sampel,
-                      "Volume titrasi (mL)": pasangan_analit[i], "Volume blanko (mL)": blanko,
-                      f"Kadar ({bentuk})": hasil_kadar[i]} for i in range(n_ulangan_analit)]
-            for row in baris:
-                row["SD kadar"] = None
-                row["%RSD"] = None
-            baris.append({"Ulangan": "Rata-rata", label_contoh: jumlah_sampel,
-                          "Volume titrasi (mL)": "-", "Volume blanko (mL)": blanko,
-                          f"Kadar ({bentuk})": rata, "SD kadar": sd, "%RSD": rsd})
+            baris = [{"Pengulangan": f"Pengulangan {i+1}", label_contoh: pasangan_analit[i][0],
+                      "Volume titrasi (mL)": pasangan_analit[i][1], f"Konsentrasi ({bentuk})": hasil_kadar[i]}
+                     for i in range(n_ulangan_analit)]
+            baris.append({"Pengulangan": "Rata-rata konsentrasi", label_contoh: "-",
+                          "Volume titrasi (mL)": "-", f"Konsentrasi ({bentuk})": rata})
+            baris.append({"Pengulangan": "SD / %RSD", label_contoh: "-",
+                          "Volume titrasi (mL)": "-", f"Konsentrasi ({bentuk})": f"{fmt(sd, 6)} / {fmt(rsd, 4)}%"})
             st.success("Perhitungan kadar selesai.")
             st.dataframe(pd.DataFrame(baris), use_container_width=True, hide_index=True)
             x, y, z = st.columns(3)
-            x.metric("Rata-rata kadar", f"{rata:.5f}%")
-            y.metric("SD kadar", fmt(sd, 6) + ("%" if sd is not None else ""))
-            z.metric("%RSD kadar", fmt(rsd, 4) + ("%" if rsd is not None else ""))
+            x.metric("Rata-rata konsentrasi", f"{rata:.5f}%")
+            y.metric("SD konsentrasi", fmt(sd, 6) + ("%" if sd is not None else ""))
+            z.metric("%RSD konsentrasi", fmt(rsd, 4) + ("%" if rsd is not None else ""))
             if n_ulangan_analit == 1:
                 st.info("SD dan %RSD tidak dapat dihitung pada simplo karena hanya ada satu hasil.")
             record = {
                 "Waktu": datetime.now().strftime("%d-%m-%Y %H:%M"), "Nama analisis": nama_analisis,
                 "Metode": metode, "Bentuk kadar": bentuk, "Pengulangan": pilihan_analit,
-                label_contoh: jumlah_sampel, "Volume blanko (mL)": blanko,
+                "Volume blanko (mL)": blanko,
             }
-            for i, v in enumerate(pasangan_analit, start=1):
+            for i, (contoh, v) in enumerate(pasangan_analit, start=1):
+                record[f"{label_contoh} ulangan {i}"] = contoh
                 record[f"Volume titrasi ulangan {i} (mL)"] = v
-                record[f"Kadar ulangan {i} (%)"] = hasil_kadar[i-1]
-            record.update({"Rata-rata kadar (%)": rata, "SD kadar": sd, "%RSD kadar": rsd})
+                record[f"Konsentrasi ulangan {i} (%)"] = hasil_kadar[i-1]
+            record.update({"Rata-rata konsentrasi (%)": rata, "SD konsentrasi": sd, "%RSD konsentrasi": rsd})
             st.session_state.data_analit.append(record)
             st.caption("Hasil telah dimasukkan ke bagian Data hasil perhitungan selama sesi aplikasi ini.")
         except ValueError as error:
@@ -287,6 +296,8 @@ with tab_rumus:
 `SD = akar dari [jumlah (hasil − rata-rata)² / (n − 1)]`
 
 `%RSD = (SD / rata-rata) × 100`
+
+Tabel standardisasi menampilkan bobot standar, volume titrasi, normalitas tiap pengulangan, dan rata-rata normalitas. Tabel analit menampilkan volume/bobot contoh sesuai bentuk kadar, volume titrasi, konsentrasi tiap pengulangan, dan rata-rata konsentrasi.
 """)
     st.info("SD menggunakan simpangan baku sampel (n−1). Pada simplo (1 ulangan), SD dan %RSD tidak dapat dihitung sehingga ditampilkan sebagai '-'.")
     st.markdown("### Penyesuaian berdasarkan jenis titrasi")

@@ -4,9 +4,10 @@ Aplikasi pembelajaran analisis titrimetri berbasis Streamlit.
 
 ## Fitur
 - Metode asam-basa, permanganometri, iodometri, kompleksometri, dan argentometri.
-- Standardisasi titran dan penetapan kadar analit.
+- Tabel standardisasi: pengulangan, bobot standar, volume titrasi, normalitas, dan rata-rata normalitas.
+- Tabel analit: pengulangan, bobot/volume contoh, volume titrasi, konsentrasi, dan rata-rata konsentrasi.
 - Pilihan pengulangan simplo (1), duplo (2), dan triplo (3) untuk kedua jenis perhitungan.
-- Perhitungan rata-rata, SD (simpangan baku sampel, n-1), dan %RSD.
+- Perhitungan rata-rata, SD (simpangan baku sampel, n-1), dan %RSD untuk normalitas serta konsentrasi.
 - Rekomendasi indikator berdasarkan metode.
 - Riwayat hasil perhitungan dan unduhan CSV.
 
@@ -36,3 +37,8 @@ streamlit run app.py
 2. Buka Streamlit Community Cloud dan pilih repository tersebut.
 3. Gunakan branch `main` dan main file path `app.py`.
 4. Klik Deploy. Perubahan pada GitHub akan memicu deployment ulang.
+
+
+## Format tabel hasil
+- **Standardisasi:** Pengulangan | Bobot standar | Volume titrasi | Normalitas. Baris akhir menampilkan rata-rata normalitas.
+- **Penetapan analit:** Pengulangan | Bobot contoh (untuk % b/b) atau volume contoh (untuk % b/v) | Volume titrasi | Konsentrasi. Baris akhir menampilkan rata-rata konsentrasi.
