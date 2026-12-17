@@ -119,11 +119,30 @@ with tab_std:
     if st.button("Hitung standardisasi", type="primary"):
         hasil_ulangan = [hitung_normalitas(m, fp_standar, be_standar, v) for m, v in pasangan_std]
         rata, sd, rsd = hitung_statistik(hasil_ulangan)
-        baris = [{"Pengulangan": f"Pengulangan {i+1}", "Bobot standar (mg)": pasangan_std[i][0],
-                  "Volume titrasi (mL)": pasangan_std[i][1], "Normalitas (N)": hasil_ulangan[i]}
-                 for i in range(n_ulangan_std)]
-        baris.append({"Pengulangan": "Rata-rata normalitas", "Bobot standar (mg)": "-",
-                      "Volume titrasi (mL)": "-", "Normalitas (N)": rata})
+        # Format tabel mengikuti contoh: tiga baris pengulangan tetap tersedia.
+        # Baris yang tidak digunakan pada simplo/duplo dibiarkan kosong.
+        baris = []
+        for i in range(3):
+            if i < n_ulangan_std:
+                baris.append({
+                    "Pengulangan": f"Pengulangan {i+1}",
+                    "BOBOT": pasangan_std[i][0],
+                    "Volume Titrasi": pasangan_std[i][1],
+                    "Normalitas": hasil_ulangan[i],
+                })
+            else:
+                baris.append({
+                    "Pengulangan": f"Pengulangan {i+1}",
+                    "BOBOT": "",
+                    "Volume Titrasi": "",
+                    "Normalitas": "",
+                })
+        baris.append({
+            "Pengulangan": "Rata-rata Normalitas",
+            "BOBOT": "",
+            "Volume Titrasi": "",
+            "Normalitas": rata,
+        })
         st.success("Standardisasi berhasil dihitung.")
         c1, c2, c3 = st.columns(3)
         c1.metric("Normalitas rata-rata", f"{rata:.6f} N")
@@ -147,8 +166,7 @@ with tab_std:
             record[f"Konsentrasi ulangan {i} (N)"] = hasil_ulangan[i-1]
         record.update({"Normalitas rata-rata (N)": rata, "SD (N)": sd, "%RSD normalitas": rsd,
                        "Molaritas rata-rata (M)": molaritas})
-        record["detail_tabel"] = baris + [{"Pengulangan": "SD", "Bobot standar (mg)": "-", "Volume titrasi (mL)": "-", "Normalitas (N)": sd},
-                                             {"Pengulangan": "%RSD", "Bobot standar (mg)": "-", "Volume titrasi (mL)": "-", "Normalitas (N)": rsd}]
+        record["detail_tabel"] = baris
         st.session_state.data_standardisasi.append(record)
 
     if st.session_state.hasil_standardisasi_aktif:
@@ -239,14 +257,19 @@ with tab_data:
     if st.session_state.data_standardisasi:
         semua_std = []
         for nomor, record in enumerate(st.session_state.data_standardisasi, start=1):
-            df_detail = pd.DataFrame(record["detail_tabel"])
-            df_detail.insert(0, "Standardisasi", f"Standardisasi {nomor}")
-            df_detail.insert(1, "Metode", record["Metode"])
-            df_detail.insert(2, "Nama titran", record["Nama titran"])
-            df_detail.insert(3, "Waktu", record["Waktu"])
-            semua_std.append(df_detail)
+            st.markdown(
+                f"**Standardisasi {nomor} — {record['Nama titran']} | "
+                f"{record['Metode']} | {record['Waktu']}**"
+            )
+            df_detail = pd.DataFrame(
+                record["detail_tabel"],
+                columns=["Pengulangan", "BOBOT", "Volume Titrasi", "Normalitas"]
+            )
+            st.dataframe(df_detail, use_container_width=True, hide_index=True)
+            ekspor = df_detail.copy()
+            ekspor.insert(0, "Standardisasi", f"Standardisasi {nomor}")
+            semua_std.append(ekspor)
         df_std = pd.concat(semua_std, ignore_index=True)
-        st.dataframe(df_std, use_container_width=True, hide_index=True)
         st.download_button("Unduh data standardisasi (CSV)", df_std.to_csv(index=False).encode("utf-8-sig"),
                            "data_standardisasi_titracalc.csv", "text/csv")
     else:
@@ -302,7 +325,7 @@ with tab_rumus:
 
 `%RSD = (SD / rata-rata) × 100`
 
-Tabel standardisasi menampilkan bobot standar, volume titrasi, normalitas tiap pengulangan, dan rata-rata normalitas. Tabel analit menampilkan volume/bobot contoh sesuai bentuk kadar, volume titrasi, konsentrasi tiap pengulangan, dan rata-rata konsentrasi.
+Tabel standardisasi menggunakan satu format dengan kolom Pengulangan, BOBOT, Volume Titrasi, dan Normalitas. Baris Pengulangan 1–3 disediakan; baris yang tidak digunakan pada simplo atau duplo dibiarkan kosong. Baris terakhir menampilkan rata-rata normalitas. Tabel analit menampilkan volume/bobot contoh sesuai bentuk kadar, volume titrasi, konsentrasi tiap pengulangan, dan rata-rata konsentrasi.
 """)
     st.info("SD menggunakan simpangan baku sampel (n−1). Pada simplo (1 ulangan), SD dan %RSD tidak dapat dihitung sehingga ditampilkan sebagai '-'.")
     st.markdown("### Penyesuaian berdasarkan jenis titrasi")
