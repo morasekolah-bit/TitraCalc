@@ -4,8 +4,8 @@ Aplikasi pembelajaran analisis titrimetri berbasis Streamlit.
 
 ## Fitur
 - Metode asam-basa, permanganometri, iodometri, kompleksometri, dan argentometri.
-- Tabel standardisasi: pengulangan, bobot standar, volume titrasi, normalitas, dan rata-rata normalitas.
-- Tabel analit: pengulangan, bobot/volume contoh, volume titrasi, konsentrasi, dan rata-rata konsentrasi.
+- Pada tab **Data hasil perhitungan**, tabel standardisasi menampilkan pengulangan, bobot standar, volume titrasi, normalitas, serta rata-rata normalitas.
+- Pada tab **Data hasil perhitungan**, tabel analit menampilkan pengulangan, bobot/volume contoh, volume titrasi, konsentrasi, serta rata-rata konsentrasi.
 - Pilihan pengulangan simplo (1), duplo (2), dan triplo (3) untuk kedua jenis perhitungan.
 - Perhitungan rata-rata, SD (simpangan baku sampel, n-1), dan %RSD untuk normalitas serta konsentrasi.
 - Rekomendasi indikator berdasarkan metode.
@@ -39,6 +39,8 @@ streamlit run app.py
 4. Klik Deploy. Perubahan pada GitHub akan memicu deployment ulang.
 
 
-## Format tabel hasil
-- **Standardisasi:** Pengulangan | Bobot standar | Volume titrasi | Normalitas. Baris akhir menampilkan rata-rata normalitas.
-- **Penetapan analit:** Pengulangan | Bobot contoh (untuk % b/b) atau volume contoh (untuk % b/v) | Volume titrasi | Konsentrasi. Baris akhir menampilkan rata-rata konsentrasi.
+## Format tampilan
+- Bagian **Standardisasi titran** dan **Penetapan kadar** tetap menggunakan tampilan input seperti versi sebelumnya, dengan pemilihan jumlah pengulangan simplo, duplo, atau triplo.
+- Tabel berbentuk baris pengulangan hanya ditampilkan pada tab **Data hasil perhitungan**.
+- **Standardisasi:** Pengulangan | Bobot standar | Volume titrasi | Normalitas. Baris akhir menampilkan rata-rata normalitas, SD, dan %RSD.
+- **Penetapan analit:** Pengulangan | Bobot contoh (untuk % b/b) atau volume contoh (untuk % b/v) | Volume titrasi | Konsentrasi. Baris akhir menampilkan rata-rata konsentrasi, SD, dan %RSD.

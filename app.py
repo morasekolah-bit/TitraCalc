@@ -108,17 +108,12 @@ with tab_std:
         help="Contoh: KMnO₄ suasana asam = 5; Na₂S₂O₃ = 1; EDTA = 1; AgNO₃ = 1. Sesuaikan dengan reaksi."
     )
     nama_titran = st.text_input("Nama titran", value=info["titran"], key="std_nama_titran")
-    st.markdown("**Tabel standardisasi titran**")
-    header = st.columns([1.1, 1.5, 1.5, 1.5])
-    for col, label in zip(header, ["Pengulangan", "Bobot standar (mg)", "Volume titrasi (mL)", "Normalitas (N)"]):
-        col.markdown(f"**{label}**")
     pasangan_std = []
     for i in range(n_ulangan_std):
-        row = st.columns([1.1, 1.5, 1.5, 1.5])
-        row[0].write(f"Pengulangan {i+1}")
-        massa = row[1].number_input(f"Bobot standar {i+1} (mg)", min_value=0.0001, value=100.0, step=1.0, key=f"std_massa_{i+1}", label_visibility="collapsed")
-        volume = row[2].number_input(f"Volume titrasi {i+1} (mL)", min_value=0.0001, value=20.0, step=0.1, key=f"std_volume_{i+1}", label_visibility="collapsed")
-        row[3].write("—")
+        st.markdown(f"**Pengulangan {i+1}**")
+        kolom_massa, kolom_volume = st.columns(2)
+        massa = kolom_massa.number_input(f"Bobot standar {i+1} (mg)", min_value=0.0001, value=100.0, step=1.0, key=f"std_massa_{i+1}")
+        volume = kolom_volume.number_input(f"Volume titrasi {i+1} (mL)", min_value=0.0001, value=20.0, step=0.1, key=f"std_volume_{i+1}")
         pasangan_std.append((massa, volume))
 
     if st.button("Hitung standardisasi", type="primary"):
@@ -129,10 +124,7 @@ with tab_std:
                  for i in range(n_ulangan_std)]
         baris.append({"Pengulangan": "Rata-rata normalitas", "Bobot standar (mg)": "-",
                       "Volume titrasi (mL)": "-", "Normalitas (N)": rata})
-        baris.append({"Pengulangan": "SD / %RSD", "Bobot standar (mg)": "-",
-                      "Volume titrasi (mL)": "-", "Normalitas (N)": f"{fmt(sd, 6)} N / {fmt(rsd, 4)}%"})
         st.success("Standardisasi berhasil dihitung.")
-        st.dataframe(pd.DataFrame(baris), use_container_width=True, hide_index=True)
         c1, c2, c3 = st.columns(3)
         c1.metric("Normalitas rata-rata", f"{rata:.6f} N")
         c2.metric("SD normalitas", fmt(sd, 6) + (" N" if sd is not None else ""))
@@ -155,6 +147,8 @@ with tab_std:
             record[f"Konsentrasi ulangan {i} (N)"] = hasil_ulangan[i-1]
         record.update({"Normalitas rata-rata (N)": rata, "SD (N)": sd, "%RSD normalitas": rsd,
                        "Molaritas rata-rata (M)": molaritas})
+        record["detail_tabel"] = baris + [{"Pengulangan": "SD", "Bobot standar (mg)": "-", "Volume titrasi (mL)": "-", "Normalitas (N)": sd},
+                                             {"Pengulangan": "%RSD", "Bobot standar (mg)": "-", "Volume titrasi (mL)": "-", "Normalitas (N)": rsd}]
         st.session_state.data_standardisasi.append(record)
 
     if st.session_state.hasil_standardisasi_aktif:
@@ -196,17 +190,12 @@ with tab_kadar:
         nilai_awal_contoh = 10.0
         langkah_contoh = 0.1
 
-    st.markdown("**Tabel penetapan kadar analit**")
-    header = st.columns([1.15, 1.45, 1.45, 1.45])
-    for col, label in zip(header, ["Pengulangan", label_contoh, "Volume titrasi (mL)", f"Konsentrasi ({bentuk})"]):
-        col.markdown(f"**{label}**")
     pasangan_analit = []
     for i in range(n_ulangan_analit):
-        row = st.columns([1.15, 1.45, 1.45, 1.45])
-        row[0].write(f"Pengulangan {i+1}")
-        contoh = row[1].number_input(f"{label_contoh} ulangan {i+1}", min_value=0.0001, value=nilai_awal_contoh, step=langkah_contoh, key=f"kadar_contoh_{i+1}", label_visibility="collapsed")
-        volume = row[2].number_input(f"Volume titrasi ulangan {i+1} (mL)", min_value=0.0001, value=20.0, step=0.1, key=f"kadar_volume_{i+1}", label_visibility="collapsed")
-        row[3].write("—")
+        st.markdown(f"**Pengulangan {i+1}**")
+        kolom_contoh, kolom_volume = st.columns(2)
+        contoh = kolom_contoh.number_input(f"{label_contoh} ulangan {i+1}", min_value=0.0001, value=nilai_awal_contoh, step=langkah_contoh, key=f"kadar_contoh_{i+1}")
+        volume = kolom_volume.number_input(f"Volume titrasi ulangan {i+1} (mL)", min_value=0.0001, value=20.0, step=0.1, key=f"kadar_volume_{i+1}")
         pasangan_analit.append((contoh, volume))
     nama_analisis = st.text_input("Nama/kode analisis", value=f"{metode} - {datetime.now().strftime('%d/%m/%Y')}", key="kadar_nama")
 
@@ -220,10 +209,7 @@ with tab_kadar:
                      for i in range(n_ulangan_analit)]
             baris.append({"Pengulangan": "Rata-rata konsentrasi", label_contoh: "-",
                           "Volume titrasi (mL)": "-", f"Konsentrasi ({bentuk})": rata})
-            baris.append({"Pengulangan": "SD / %RSD", label_contoh: "-",
-                          "Volume titrasi (mL)": "-", f"Konsentrasi ({bentuk})": f"{fmt(sd, 6)} / {fmt(rsd, 4)}%"})
             st.success("Perhitungan kadar selesai.")
-            st.dataframe(pd.DataFrame(baris), use_container_width=True, hide_index=True)
             x, y, z = st.columns(3)
             x.metric("Rata-rata konsentrasi", f"{rata:.5f}%")
             y.metric("SD konsentrasi", fmt(sd, 6) + ("%" if sd is not None else ""))
@@ -240,6 +226,8 @@ with tab_kadar:
                 record[f"Volume titrasi ulangan {i} (mL)"] = v
                 record[f"Konsentrasi ulangan {i} (%)"] = hasil_kadar[i-1]
             record.update({"Rata-rata konsentrasi (%)": rata, "SD konsentrasi": sd, "%RSD konsentrasi": rsd})
+            record["detail_tabel"] = baris + [{"Pengulangan": "SD", label_contoh: "-", "Volume titrasi (mL)": "-", f"Konsentrasi ({bentuk})": sd},
+                                                {"Pengulangan": "%RSD", label_contoh: "-", "Volume titrasi (mL)": "-", f"Konsentrasi ({bentuk})": rsd}]
             st.session_state.data_analit.append(record)
             st.caption("Hasil telah dimasukkan ke bagian Data hasil perhitungan selama sesi aplikasi ini.")
         except ValueError as error:
@@ -249,8 +237,17 @@ with tab_data:
     st.subheader("Data hasil perhitungan")
     st.markdown("### A. Tabel hasil standardisasi")
     if st.session_state.data_standardisasi:
-        df_std = pd.DataFrame(st.session_state.data_standardisasi)
-        st.dataframe(df_std, use_container_width=True, hide_index=True)
+        semua_std = []
+        for nomor, record in enumerate(st.session_state.data_standardisasi, start=1):
+            st.markdown(f"**Standardisasi {nomor} — {record['Metode']} | {record['Nama titran']} | {record['Waktu']}**")
+            df_detail = pd.DataFrame(record["detail_tabel"])
+            st.dataframe(df_detail, use_container_width=True, hide_index=True)
+            ekspor = df_detail.copy()
+            ekspor.insert(0, "Nama titran", record["Nama titran"])
+            ekspor.insert(0, "Metode", record["Metode"])
+            ekspor.insert(0, "Waktu", record["Waktu"])
+            semua_std.append(ekspor)
+        df_std = pd.concat(semua_std, ignore_index=True)
         st.download_button("Unduh data standardisasi (CSV)", df_std.to_csv(index=False).encode("utf-8-sig"),
                            "data_standardisasi_titracalc.csv", "text/csv")
     else:
@@ -258,8 +255,17 @@ with tab_data:
     st.divider()
     st.markdown("### B. Tabel hasil perhitungan analit")
     if st.session_state.data_analit:
-        df_analit = pd.DataFrame(st.session_state.data_analit)
-        st.dataframe(df_analit, use_container_width=True, hide_index=True)
+        semua_analit = []
+        for nomor, record in enumerate(st.session_state.data_analit, start=1):
+            st.markdown(f"**Analisis {nomor} — {record['Nama analisis']} | {record['Metode']} | {record['Waktu']}**")
+            df_detail = pd.DataFrame(record["detail_tabel"])
+            st.dataframe(df_detail, use_container_width=True, hide_index=True)
+            ekspor = df_detail.copy()
+            ekspor.insert(0, "Nama analisis", record["Nama analisis"])
+            ekspor.insert(0, "Metode", record["Metode"])
+            ekspor.insert(0, "Waktu", record["Waktu"])
+            semua_analit.append(ekspor)
+        df_analit = pd.concat(semua_analit, ignore_index=True)
         st.download_button("Unduh data analit (CSV)", df_analit.to_csv(index=False).encode("utf-8-sig"),
                            "data_analit_titracalc.csv", "text/csv")
     else:
