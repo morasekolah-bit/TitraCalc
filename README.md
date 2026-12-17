@@ -1,18 +1,18 @@
-# TitraCalc
+# TitraCalc (Versi Revisi)
 
-TitraCalc adalah aplikasi web sederhana berbasis Python dan Streamlit untuk membantu perhitungan analisis titrimetri. Aplikasi dibuat dalam satu file utama, `app.py`, sehingga mudah dipublikasikan melalui GitHub dan Streamlit Community Cloud.
+TitraCalc adalah aplikasi web berbasis Python dan Streamlit untuk membantu perhitungan analisis titrimetri.
 
 ## Fitur
-- Pilihan titrasi: asam-basa, permanganometri, kompleksometri, dan argentometri.
-- Input volume titran atau sampel untuk duplo maupun triplo.
-- Standardisasi titran: normalitas dan molaritas.
-- Perhitungan kadar analit (% b/b dan % b/v), termasuk koreksi blanko dan faktor pengenceran.
-- Rata-rata, standar deviasi sampel, %RSD, dan interpretasi presisi.
-- Rekomendasi indikator beserta rentang pH umum.
-- Riwayat hasil selama sesi aplikasi berjalan, grafik ulangan dan antaranalisis, serta unduh CSV.
+- Metode: asam-basa, permanganometri, iodometri, kompleksometri, dan argentometri.
+- Standardisasi titran dengan satu atau dua ulangan opsional.
+- Perhitungan normalitas dan molaritas titran.
+- Penetapan kadar analit (% b/b atau % b/v), termasuk koreksi blanko dan faktor pengenceran.
+- Satu atau dua ulangan; ulangan kosong tidak dihitung dalam rata-rata.
+- Data hasil perhitungan berupa tabel standardisasi dan tabel analit.
+- Unduh masing-masing tabel sebagai CSV.
+- Rekomendasi indikator dan panduan faktor ekivalen berdasarkan metode.
 
-## Struktur folder
-
+## Isi repository
 ```text
 TitraCalc/
 ├── app.py
@@ -20,132 +20,61 @@ TitraCalc/
 └── README.md
 ```
 
-## Cara menjalankan di komputer
+## Menjalankan secara lokal
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
 
-1. Pastikan Python sudah terpasang.
-2. Buka terminal pada folder TitraCalc.
-3. Buat virtual environment (opsional tetapi disarankan):
-
-   ```bash
-   python -m venv venv
-   ```
-
-4. Aktifkan virtual environment:
-
-   **Windows**
-   ```bash
-   venv\Scripts\activate
-   ```
-
-   **macOS/Linux**
-   ```bash
-   source venv/bin/activate
-   ```
-
-5. Instal pustaka:
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-6. Jalankan aplikasi:
-
-   ```bash
-   streamlit run app.py
-   ```
-
-Aplikasi akan terbuka melalui alamat lokal yang ditampilkan Streamlit, biasanya `http://localhost:8501`.
-
-## Cara publikasi melalui GitHub dan Streamlit Community Cloud
-
-1. Buat repository baru di GitHub, misalnya `TitraCalc`.
-2. Unggah `app.py`, `requirements.txt`, dan `README.md` ke repository.
-3. Masuk ke [Streamlit Community Cloud](https://share.streamlit.io/).
-4. Hubungkan akun GitHub jika belum terhubung.
-5. Pilih **Create app**, lalu pilih repository, branch, dan file utama `app.py`.
-6. Tekan **Deploy**. Streamlit akan memasang dependensi dari `requirements.txt`.
+## Deploy melalui Streamlit Community Cloud
+1. Unggah `app.py`, `requirements.txt`, dan `README.md` ke repository GitHub.
+2. Buka https://share.streamlit.io/ dan login dengan GitHub.
+3. Pilih **Create app**.
+4. Pilih repository, branch `main`, dan main file path `app.py`.
+5. Klik **Deploy**.
 
 ## Rumus yang digunakan
 
-Keterangan umum:
-- `BE` = berat ekuivalen.
-- `Mr` = massa molekul relatif.
-- `N` = normalitas titran.
-- `M` = molaritas titran.
-- `fp` = faktor pengenceran/penyiapan sesuai prosedur.
-- `V` = volume titran atau volume terkoreksi (mL).
-- `n` = jumlah ulangan.
-
-### 1. Berat ekuivalen
-
+### Standardisasi
 ```text
-BE = Mr / valensi
+N titran = massa standar (mg) / (fp standar × BE standar × volume titrasi (mL))
+M titran = N titran / faktor ekivalen titran
 ```
 
-### 2. Normalitas titran
-
+### Kadar % b/b
 ```text
-N titran = massa standar (mg) / (fp standar × BE × V titran (mL))
+Kadar (%) = [(V titrasi − V blanko) × N × BE analit × fp] / bobot contoh (mg) × 100
 ```
 
-Aplikasi menghitung normalitas untuk setiap ulangan, kemudian menampilkan rata-ratanya.
-
-### 3. Molaritas titran
-
+### Kadar % b/v
 ```text
-M titran = N titran / valensi titran
+Kadar (%) = [(V titrasi − V blanko) × N × BE analit × fp] / [volume contoh (mL) × 1000] × 100
 ```
 
-### 4. Kadar analit (% b/b)
-
+### Rata-rata
 ```text
-Kadar = ((V sampel − V blanko) × N × BE × fp) / massa sampel (mg) × 100
+Rata-rata = jumlah hasil ulangan yang terisi / jumlah ulangan yang terisi
 ```
 
-### 5. Kadar analit (% b/v)
+## Faktor ekivalen menurut metode
+- **Asam-basa:** ditentukan dari jumlah H+ atau OH- yang bereaksi.
+- **Permanganometri:** KMnO4 umumnya memiliki faktor 5 dalam suasana asam, 3 dalam suasana netral, dan 1 dalam suasana basa kuat.
+- **Iodometri:** Na2S2O3 umumnya memiliki faktor 1.
+- **Kompleksometri:** EDTA umumnya bereaksi 1:1 dengan ion logam, sehingga faktor ekivalennya 1.
+- **Argentometri:** AgNO3 umumnya memiliki faktor 1 untuk pengendapan ion monovalen seperti klorida.
 
-```text
-Kadar = ((V sampel − V blanko) × N × BE × fp) / (volume sampel (mL) × 1000) × 100
-```
+**Penting:** Perhitungan normalitas berbasis ekivalen dapat dipakai pada seluruh metode di atas, tetapi BE standar, BE analit, dan faktor ekivalen titran wajib mengikuti reaksi stoikiometri serta kondisi praktikum. Angka faktor di atas adalah panduan umum, bukan pengganti verifikasi reaksi.
 
-### 6. Rata-rata
+## Ringkasan konsep pemrograman
+- Tipe data: `float`, `int`, `str`, dan `bool`.
+- Percabangan: `if/elif/else` untuk pemilihan rumus.
+- Perulangan: `for` untuk memproses ulangan.
+- Senarai: `list` untuk menyimpan hasil ulangan.
+- Tupel: `tuple` untuk menyimpan pasangan indikator dan rentang.
+- Kamus: `dict` untuk menyimpan panduan metode dan data.
+- Fungsi: untuk memisahkan proses hitung normalitas, kadar, dan rata-rata.
 
-```text
-Rata-rata = jumlah seluruh data / n
-```
-
-### 7. Standar deviasi sampel
-
-```text
-SD = akar[Σ(x − rata-rata)² / (n − 1)]
-```
-
-### 8. Persen RSD
-
-```text
-%RSD = (SD / |rata-rata|) × 100
-```
-
-## Ringkasan logika pemrograman
-
-Aplikasi menerapkan konsep dasar pemrograman berikut:
-
-- **Tipe data:** `float` dan `int` untuk angka, `str` untuk teks, serta `bool` untuk kondisi.
-- **Percabangan:** `if`, `elif`, dan `else` untuk memilih jenis perhitungan kadar dan interpretasi presisi.
-- **Perulangan:** `for` untuk memproses setiap data ulangan.
-- **Senarai/list:** menyimpan data volume titrasi dan hasil perhitungan.
-- **Tupel/tuple:** menyimpan informasi indikator dalam bentuk pasangan data.
-- **Kamus/dictionary:** menyimpan rekomendasi indikator dan data hasil.
-- **Fungsi:** mengelompokkan perhitungan rata-rata, SD, %RSD, interpretasi, dan format angka.
-
-## Catatan penggunaan dan batasan
-
-1. Hasil perhitungan mengikuti rumus yang dicantumkan dalam spesifikasi tugas. Pastikan satuan massa, BE, volume, valensi, dan faktor pengenceran konsisten dengan metode praktikum.
-2. Nilai BE analit dan BE standar harus ditentukan berdasarkan reaksi stoikiometri yang digunakan; jangan otomatis menganggap BE selalu sama dengan Mr.
-3. Interpretasi %RSD di aplikasi adalah pedoman praktis umum, bukan batas penerimaan universal. Gunakan kriteria pada modul, metode tervalidasi, atau SOP laboratorium.
-4. Rekomendasi indikator bersifat umum. Pemilihan akhir harus mempertimbangkan reaksi, pH, matriks sampel, dan prosedur metode.
-5. Riwayat disimpan di `st.session_state`, sehingga hanya bertahan selama sesi aplikasi aktif dan tidak menjadi basis data permanen.
-
-## Pengembangan berikutnya
-
-Aplikasi dapat dikembangkan dengan fitur penyimpanan permanen, ekspor laporan PDF, pemilihan reaksi spesifik, serta validasi stoikiometri untuk masing-masing metode titrasi.
+## Batasan
+- Data hasil disimpan pada sesi Streamlit (`st.session_state`), belum tersimpan permanen di database.
+- Interpretasi presisi SD/%RSD sengaja tidak ditampilkan sesuai revisi.
+- Pengguna bertanggung jawab memastikan BE dan faktor ekivalen sesuai persamaan reaksi yang digunakan.
