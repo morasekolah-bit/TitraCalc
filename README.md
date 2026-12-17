@@ -44,3 +44,4 @@ streamlit run app.py
 - Tabel berbentuk baris pengulangan hanya ditampilkan pada tab **Data hasil perhitungan**.
 - **Standardisasi:** Pengulangan | Bobot standar | Volume titrasi | Normalitas. Baris akhir menampilkan rata-rata normalitas, SD, dan %RSD.
 - **Penetapan analit:** Pengulangan | Bobot contoh (untuk % b/b) atau volume contoh (untuk % b/v) | Volume titrasi | Konsentrasi. Baris akhir menampilkan rata-rata konsentrasi, SD, dan %RSD.
+\n\n**Tampilan data standardisasi:** seluruh hasil standardisasi ditampilkan dalam satu tabel gabungan. Setiap ulangan berada pada barisnya sendiri (Pengulangan 1, Pengulangan 2, dan Pengulangan 3), diikuti baris rata-rata, SD, dan %RSD. Jika dilakukan lebih dari satu proses standardisasi, kolom Standardisasi membedakan setiap proses.\n

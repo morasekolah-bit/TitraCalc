@@ -239,15 +239,14 @@ with tab_data:
     if st.session_state.data_standardisasi:
         semua_std = []
         for nomor, record in enumerate(st.session_state.data_standardisasi, start=1):
-            st.markdown(f"**Standardisasi {nomor} — {record['Metode']} | {record['Nama titran']} | {record['Waktu']}**")
             df_detail = pd.DataFrame(record["detail_tabel"])
-            st.dataframe(df_detail, use_container_width=True, hide_index=True)
-            ekspor = df_detail.copy()
-            ekspor.insert(0, "Nama titran", record["Nama titran"])
-            ekspor.insert(0, "Metode", record["Metode"])
-            ekspor.insert(0, "Waktu", record["Waktu"])
-            semua_std.append(ekspor)
+            df_detail.insert(0, "Standardisasi", f"Standardisasi {nomor}")
+            df_detail.insert(1, "Metode", record["Metode"])
+            df_detail.insert(2, "Nama titran", record["Nama titran"])
+            df_detail.insert(3, "Waktu", record["Waktu"])
+            semua_std.append(df_detail)
         df_std = pd.concat(semua_std, ignore_index=True)
+        st.dataframe(df_std, use_container_width=True, hide_index=True)
         st.download_button("Unduh data standardisasi (CSV)", df_std.to_csv(index=False).encode("utf-8-sig"),
                            "data_standardisasi_titracalc.csv", "text/csv")
     else:
