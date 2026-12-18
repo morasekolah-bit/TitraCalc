@@ -119,30 +119,11 @@ with tab_std:
     if st.button("Hitung standardisasi", type="primary"):
         hasil_ulangan = [hitung_normalitas(m, fp_standar, be_standar, v) for m, v in pasangan_std]
         rata, sd, rsd = hitung_statistik(hasil_ulangan)
-        # Format tabel mengikuti contoh: tiga baris pengulangan tetap tersedia.
-        # Baris yang tidak digunakan pada simplo/duplo dibiarkan kosong.
-        baris = []
-        for i in range(3):
-            if i < n_ulangan_std:
-                baris.append({
-                    "Pengulangan": f"Pengulangan {i+1}",
-                    "BOBOT": pasangan_std[i][0],
-                    "Volume Titrasi": pasangan_std[i][1],
-                    "Normalitas": hasil_ulangan[i],
-                })
-            else:
-                baris.append({
-                    "Pengulangan": f"Pengulangan {i+1}",
-                    "BOBOT": "",
-                    "Volume Titrasi": "",
-                    "Normalitas": "",
-                })
-        baris.append({
-            "Pengulangan": "Rata-rata Normalitas",
-            "BOBOT": "",
-            "Volume Titrasi": "",
-            "Normalitas": rata,
-        })
+        baris = [{"Pengulangan": f"Pengulangan {i+1}", "Bobot standar (mg)": pasangan_std[i][0],
+                  "Volume titrasi (mL)": pasangan_std[i][1], "Normalitas (N)": hasil_ulangan[i]}
+                 for i in range(n_ulangan_std)]
+        baris.append({"Pengulangan": "Rata-rata normalitas", "Bobot standar (mg)": "-",
+                      "Volume titrasi (mL)": "-", "Normalitas (N)": rata})
         st.success("Standardisasi berhasil dihitung.")
         c1, c2, c3 = st.columns(3)
         c1.metric("Normalitas rata-rata", f"{rata:.6f} N")
@@ -166,7 +147,8 @@ with tab_std:
             record[f"Konsentrasi ulangan {i} (N)"] = hasil_ulangan[i-1]
         record.update({"Normalitas rata-rata (N)": rata, "SD (N)": sd, "%RSD normalitas": rsd,
                        "Molaritas rata-rata (M)": molaritas})
-        record["detail_tabel"] = baris
+        record["detail_tabel"] = baris + [{"Pengulangan": "SD", "Bobot standar (mg)": "-", "Volume titrasi (mL)": "-", "Normalitas (N)": sd},
+                                             {"Pengulangan": "%RSD", "Bobot standar (mg)": "-", "Volume titrasi (mL)": "-", "Normalitas (N)": rsd}]
         st.session_state.data_standardisasi.append(record)
 
     if st.session_state.hasil_standardisasi_aktif:
@@ -257,17 +239,48 @@ with tab_data:
     if st.session_state.data_standardisasi:
         semua_std = []
         for nomor, record in enumerate(st.session_state.data_standardisasi, start=1):
-            st.markdown(
-                f"**Standardisasi {nomor} — {record['Nama titran']} | "
-                f"{record['Metode']} | {record['Waktu']}**"
+            st.markdown(f"**Hasil standardisasi {nomor} — {record['Metode']} | {record['Nama titran']} | {record['Waktu']}**")
+            # Satu tabel tetap dengan tiga baris ulangan; baris yang tidak dipakai dibiarkan kosong.
+            rows = []
+            for i in range(1, 4):
+                key_n = f"Konsentrasi ulangan {i} (N)"
+                key_b = f"Bobot standar ulangan {i} (mg)"
+                key_v = f"Volume titrasi ulangan {i} (mL)"
+                rows.append({
+                    "Pengulangan": f"Pengulangan {i}",
+                    "BOBOT": fmt(record.get(key_b), 4) if record.get(key_b) is not None else "",
+                    "Volume Titrasi": fmt(record.get(key_v), 4) if record.get(key_v) is not None else "",
+                    "Normalitas": fmt(record.get(key_n), 6) if record.get(key_n) is not None else "",
+                })
+            # Tabel visual HTML dipakai agar baris rata-rata dapat digabung seperti contoh gambar.
+            html_rows = "".join(
+                f"<tr><td>{r['Pengulangan']}</td><td>{r['BOBOT']}</td><td>{r['Volume Titrasi']}</td><td>{r['Normalitas']}</td></tr>"
+                for r in rows
             )
-            df_detail = pd.DataFrame(
-                record["detail_tabel"],
-                columns=["Pengulangan", "BOBOT", "Volume Titrasi", "Normalitas"]
-            )
-            st.dataframe(df_detail, use_container_width=True, hide_index=True)
-            ekspor = df_detail.copy()
-            ekspor.insert(0, "Standardisasi", f"Standardisasi {nomor}")
+            html_table = f"""
+            <style>
+              .titracalc-table {{width:100%; border-collapse:collapse; margin:8px 0 14px 0;}}
+              .titracalc-table th,.titracalc-table td {{border:1px solid #888; padding:10px 12px; text-align:center;}}
+              .titracalc-table th {{font-weight:700;}}
+              .titracalc-table td:first-child {{text-align:left;}}
+              .titracalc-table .average {{font-weight:700; text-align:left;}}
+            </style>
+            <table class="titracalc-table">
+              <thead><tr><th>Pengulangan</th><th>BOBOT</th><th>Volume Titrasi</th><th>Normalitas</th></tr></thead>
+              <tbody>{html_rows}
+                <tr><td class="average">Rata-rata Normalitas</td><td colspan="3">{fmt(record.get("Normalitas rata-rata (N)"), 6)} N</td></tr>
+              </tbody>
+            </table>
+            """
+            st.markdown(html_table, unsafe_allow_html=True)
+            st.caption(f"SD normalitas: {fmt(record.get('SD (N)'), 6)} N  |  %RSD: {fmt(record.get('%RSD normalitas'), 4)}%")
+            ekspor = pd.DataFrame(rows + [{
+                "Pengulangan": "Rata-rata Normalitas", "BOBOT": "", "Volume Titrasi": "",
+                "Normalitas": record.get("Normalitas rata-rata (N)")
+            }])
+            ekspor.insert(0, "Nama titran", record["Nama titran"])
+            ekspor.insert(0, "Metode", record["Metode"])
+            ekspor.insert(0, "Waktu", record["Waktu"])
             semua_std.append(ekspor)
         df_std = pd.concat(semua_std, ignore_index=True)
         st.download_button("Unduh data standardisasi (CSV)", df_std.to_csv(index=False).encode("utf-8-sig"),
@@ -279,10 +292,44 @@ with tab_data:
     if st.session_state.data_analit:
         semua_analit = []
         for nomor, record in enumerate(st.session_state.data_analit, start=1):
-            st.markdown(f"**Analisis {nomor} — {record['Nama analisis']} | {record['Metode']} | {record['Waktu']}**")
-            df_detail = pd.DataFrame(record["detail_tabel"])
-            st.dataframe(df_detail, use_container_width=True, hide_index=True)
-            ekspor = df_detail.copy()
+            st.markdown(f"**Hasil analisis {nomor} — {record['Nama analisis']} | {record['Metode']} | {record['Waktu']}**")
+            label_contoh = "Bobot contoh (mg)" if record["Bentuk kadar"] == "% b/b" else "Volume contoh (mL)"
+            rows = []
+            for i in range(1, 4):
+                key_c = f"{label_contoh} ulangan {i}"
+                key_v = f"Volume titrasi ulangan {i} (mL)"
+                key_h = f"Konsentrasi ulangan {i} (%)"
+                rows.append({
+                    "Pengulangan": f"Pengulangan {i}",
+                    "Contoh": fmt(record.get(key_c), 4) if record.get(key_c) is not None else "",
+                    "Volume Titrasi": fmt(record.get(key_v), 4) if record.get(key_v) is not None else "",
+                    "Konsentrasi": fmt(record.get(key_h), 6) if record.get(key_h) is not None else "",
+                })
+            html_rows = "".join(
+                f"<tr><td>{r['Pengulangan']}</td><td>{r['Contoh']}</td><td>{r['Volume Titrasi']}</td><td>{r['Konsentrasi']}</td></tr>"
+                for r in rows
+            )
+            html_table = f"""
+            <style>
+              .titracalc-table {{width:100%; border-collapse:collapse; margin:8px 0 14px 0;}}
+              .titracalc-table th,.titracalc-table td {{border:1px solid #888; padding:10px 12px; text-align:center;}}
+              .titracalc-table th {{font-weight:700;}}
+              .titracalc-table td:first-child {{text-align:left;}}
+              .titracalc-table .average {{font-weight:700; text-align:left;}}
+            </style>
+            <table class="titracalc-table">
+              <thead><tr><th>Pengulangan</th><th>{html.escape(label_contoh)}</th><th>Volume Titrasi</th><th>Konsentrasi</th></tr></thead>
+              <tbody>{html_rows}
+                <tr><td class="average">Rata-rata Konsentrasi</td><td colspan="3">{fmt(record.get("Rata-rata konsentrasi (%)"), 6)}%</td></tr>
+              </tbody>
+            </table>
+            """
+            st.markdown(html_table, unsafe_allow_html=True)
+            st.caption(f"SD konsentrasi: {fmt(record.get('SD konsentrasi'), 6)}%  |  %RSD: {fmt(record.get('%RSD konsentrasi'), 4)}%")
+            ekspor = pd.DataFrame(rows + [{
+                "Pengulangan": "Rata-rata Konsentrasi", "Contoh": "", "Volume Titrasi": "",
+                "Konsentrasi": record.get("Rata-rata konsentrasi (%)")
+            }])
             ekspor.insert(0, "Nama analisis", record["Nama analisis"])
             ekspor.insert(0, "Metode", record["Metode"])
             ekspor.insert(0, "Waktu", record["Waktu"])
@@ -325,7 +372,7 @@ with tab_rumus:
 
 `%RSD = (SD / rata-rata) × 100`
 
-Tabel standardisasi menggunakan satu format dengan kolom Pengulangan, BOBOT, Volume Titrasi, dan Normalitas. Baris Pengulangan 1–3 disediakan; baris yang tidak digunakan pada simplo atau duplo dibiarkan kosong. Baris terakhir menampilkan rata-rata normalitas. Tabel analit menampilkan volume/bobot contoh sesuai bentuk kadar, volume titrasi, konsentrasi tiap pengulangan, dan rata-rata konsentrasi.
+Tabel standardisasi menampilkan bobot standar, volume titrasi, normalitas tiap pengulangan, dan rata-rata normalitas. Tabel analit menampilkan volume/bobot contoh sesuai bentuk kadar, volume titrasi, konsentrasi tiap pengulangan, dan rata-rata konsentrasi.
 """)
     st.info("SD menggunakan simpangan baku sampel (n−1). Pada simplo (1 ulangan), SD dan %RSD tidak dapat dihitung sehingga ditampilkan sebagai '-'.")
     st.markdown("### Penyesuaian berdasarkan jenis titrasi")
